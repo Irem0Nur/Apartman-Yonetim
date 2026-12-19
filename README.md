@@ -101,3 +101,33 @@ Uygulama Render üzerinde iki ayrı serviste çalışır:
 
 Değişiklikler, `main` dalına push edildiğinde Render üzerinde otomatik
 olarak yeniden dağıtılır.
+
+## Yıl sonu ve kişi borç sorgulama
+
+- **Yıl Sonu İşlemleri:** yetkili yönetici önce kapanış yılı için bir önizleme
+  alır; takvim yılı tamamlandıktan sonra devir onayı verir. Aynı apartman ve
+  yıl ikinci kez devredilemez. İlk onaydan sonra yıllar sırasıyla devredilir.
+- Açılış kasası ve daire bazında kalan aidatlar/eski borçlar ile mahsup
+  edilmemiş fazla ödemeler onay anında ayrı bir mali dönem anlık görüntüsü
+  olarak kaydedilir. Devir yeni bir gelir işlemi veya ikinci bir borç kaydı
+  oluşturmaz. Kasa ve İşletme Defteri onaylı açılış tutarını ayrıca gösterir;
+  asıl kasa hesabı gerçek tahsilatlar ve giderler üzerinden devam eder.
+- Devir ekranındaki **güncel durum** ve Tahsilatlar çizelgesi asıl borç
+  kayıtlarından hesaplanır. Yeni yılda eski aidat ödenince eski aidat
+  kaydı azalır, ödeme yalnızca ödemenin yapıldığı yıl/ayda tahsilat sayılır.
+  Onaylı açılış özeti değişmez; geçmiş kayıtlara sonradan yapılan düzeltmeler
+  güncel hesapta görünür. Bu özellik geçmiş kayıtları kilitlemez.
+- **Borç Sorgulama:** ad/soyad veya daire ile arama; aynı kişiye bağlı
+  birden fazla daire tekilleştirilir, ödeme ve dönem detayları gösterilir.
+  Mevcut veri modeli daireye bağlı borçları tutar. Aynı dairenin malik ve
+  kiracısına şahsi sorumluluk ataması yapılmaz. Yalnızca aktif kişi bağlantıları
+  üzerinden sorgulama yapılır. Önceki dönem manuel borçlarının geçmiş
+  tarihteki görünümü, ayrı bir tahakkuk tarihi bulunmadığından kayıt tarihine
+  göre belirlenir. Fazla ödemeler, eski sistemdeki gibi başka borçlara otomatik
+  mahsup edilmez. Gider kayıtları kasa çıkışıdır; ayrıca ödenmemiş gider veya
+  banka hesabı modeli bulunmadığından bunlar için ayrı devir yapılmaz.
+
+Yayınlamadan önce PostgreSQL veritabanının yedeğini alın ve backend'de
+`flask db upgrade` komutunu çalıştıracak dağıtım adımını doğrulayın.
+Yeni migration yalnızca `year_transfers` tablosunu ekler.
+Yerel test: `cd backend && python -m unittest discover -s tests -v`.

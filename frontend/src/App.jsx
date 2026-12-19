@@ -26,6 +26,9 @@ import Decisions from "./pages/Decisions";
 import Meetings from "./pages/Meetings";
 
 import BusinessLedger from "./pages/BusinessLedger";
+import ProtectedRoute from "./components/ProtectedRoute";
+import YearEnd from "./pages/YearEnd";
+import PersonDebt from "./pages/PersonDebt";
 
 
 function App() {
@@ -177,6 +180,8 @@ function App() {
           element={<BusinessLedger />}
         />
 
+        <Route path="/yil-sonu" element={<ProtectedRoute><YearEnd /></ProtectedRoute>} />
+        <Route path="/borc-sorgulama" element={<ProtectedRoute><PersonDebt /></ProtectedRoute>} />
       </Routes>
     </BrowserRouter>
   );

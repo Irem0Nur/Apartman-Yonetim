@@ -1995,3 +1995,27 @@ export async function cleanupOrphanedDebtTransactions(
 
   return data;
 }
+
+async function yearEndRequest(token, apartmentId, path, options = {}) {
+  const response = await fetch(`${API_URL}/year-end/apartment/${apartmentId}/${path}`, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Hesap işlemi gerçekleştirilemedi.");
+  return data;
+}
+
+export function previewYearTransfer(token, apartmentId, year) {
+  return yearEndRequest(token, apartmentId, `preview?year=${encodeURIComponent(year)}`);
+}
+
+export function approveYearTransfer(token, apartmentId, year, fingerprint) {
+  return yearEndRequest(token, apartmentId, "transfer", {
+    method: "POST", body: JSON.stringify({ year: Number(year), fingerprint, confirmed: true }),
+  });
+}
+
+export function getPersonDebtAccounts(token, apartmentId, year) {
+  return yearEndRequest(token, apartmentId, `people?year=${encodeURIComponent(year)}`);
+}

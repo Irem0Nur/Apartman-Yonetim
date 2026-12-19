@@ -65,11 +65,14 @@ function Dues() {
   const [dues, setDues] =
     useState([]);
 
-  const [year, setYear] =
-    useState(now.getFullYear());
-
-  const [month, setMonth] =
-    useState(now.getMonth() + 1);
+  const [year, setYear] = useState(() => {
+    const value = Number(new URLSearchParams(window.location.search).get("year"));
+    return value >= 1900 && value <= 2100 ? value : now.getFullYear();
+  });
+  const [month, setMonth] = useState(() => {
+    const value = Number(new URLSearchParams(window.location.search).get("month"));
+    return value >= 1 && value <= 12 ? value : now.getMonth() + 1;
+  });
 
   const [loading, setLoading] =
     useState(true);
@@ -299,8 +302,14 @@ function Dues() {
           return;
         }
 
-        const selectedApartment =
-          apartments[0];
+        const requestedId = new URLSearchParams(window.location.search).get("apartment");
+        const selectedApartment = requestedId
+          ? apartments.find((item) => String(item.id) === requestedId)
+          : apartments[0];
+        if (!selectedApartment) {
+          setError("Bu apartmana erişim yetkiniz bulunmuyor.");
+          return;
+        }
 
         setApartment(
           selectedApartment
@@ -1288,6 +1297,12 @@ function Dues() {
   }
 
 
+  useEffect(() => {
+    if (!loading && apartment && new URLSearchParams(window.location.search).get("previous") === "1") {
+      document.getElementById("onceki-donem-borclari")?.scrollIntoView({ block: "start" });
+    }
+  }, [loading, apartment]);
+
   // ==================================================
   // YÜKLENİYOR
   // ==================================================
@@ -1760,7 +1775,7 @@ function Dues() {
 
             <div>
 
-              <h2
+              <h2 id="onceki-donem-borclari"
                 style={{
                   margin: 0,
                 }}

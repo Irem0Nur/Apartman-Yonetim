@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 from extensions import db
-from models import Apartment, Unit, Due, Payment, Transaction
+from models import Apartment, Unit, Due, Payment, Transaction, YearTransfer
 
 
 cash_bp = Blueprint(
@@ -81,7 +81,7 @@ def get_cash(apartment_id):
         type=int
     )
 
-    if not year or not month:
+    if not year or not month or not 1900 <= year <= 9999 or not 1 <= month <= 12:
         return jsonify({
             "message": "Yıl ve ay bilgisi zorunludur."
         }), 400
@@ -359,9 +359,15 @@ def get_cash(apartment_id):
         reverse=True
     )
 
+    transfer = YearTransfer.query.filter_by(apartment_id=apartment_id, source_year=year - 1).first()
+    year_opening_balance = (
+        transfer.snapshot["cash"]["cash_balance"] if transfer else None
+    )
+
     return jsonify({
         "year": year,
         "month": month,
+        "year_opening_balance": year_opening_balance,
 
         "cash_balance": float(
             cash_balance

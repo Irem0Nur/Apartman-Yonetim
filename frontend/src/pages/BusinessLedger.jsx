@@ -59,6 +59,7 @@ function BusinessLedger() {
   const [transactions, setTransactions] = useState([]);
   const [payments, setPayments] = useState([]);
   const [cashBalance, setCashBalance] = useState(0);
+  const [yearOpeningBalance, setYearOpeningBalance] = useState(null);
   const [periodEndBalance, setPeriodEndBalance] = useState(0);
 
   const [year, setYear] = useState(now.getFullYear());
@@ -118,6 +119,7 @@ function BusinessLedger() {
     setTransactions(transactionData || []);
     setPayments(paymentData || []);
     setCashBalance(cashData?.cash_balance || 0);
+    setYearOpeningBalance(cashData?.year_opening_balance ?? null);
     setPeriodEndBalance(cashData?.period_end_balance || 0);
   }
 
@@ -570,6 +572,13 @@ function BusinessLedger() {
             <span>Güncel Kasa Bakiyesi</span>
             <strong>{formatMoney(cashBalance)} TL</strong>
           </div>
+
+          {yearOpeningBalance != null && (
+            <div className="ledger-stat period-balance">
+              <span>{year} Onaylı Açılış Bakiyesi</span>
+              <strong>{formatMoney(yearOpeningBalance)} TL</strong>
+            </div>
+          )}
 
           <div className="ledger-stat period-balance">
             <span>
