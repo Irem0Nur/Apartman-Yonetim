@@ -1,5 +1,7 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from config import Config
 from extensions import db, migrate, jwt
@@ -111,9 +113,15 @@ def home():
 
 @app.route("/api/health")
 def health():
+    try:
+        db.session.execute(text("SELECT id FROM year_transfers WHERE 1 = 0"))
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"status": "unavailable", "database": "not_ready"}), 503
     return jsonify({
         "status": "ok",
-        "database": "connected"
+        "database": "connected",
+        "year_transfer_schema": "ready",
     })
 
 

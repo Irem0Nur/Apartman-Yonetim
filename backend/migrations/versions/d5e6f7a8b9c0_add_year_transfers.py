@@ -10,6 +10,18 @@ depends_on = None
 
 
 def upgrade():
+    if not op.get_context().as_sql:
+        bind = op.get_bind()
+        if bind.dialect.name == "postgresql":
+            bind.execute(sa.text("SELECT pg_advisory_xact_lock(2026121901)"))
+        # A GitHub-triggered Render deploy may have created this table
+        # during Gunicorn startup. In that case only advance the revision.
+        if sa.inspect(bind).has_table("year_transfers"):
+            expected = {"id", "apartment_id", "source_year", "approved_by", "created_at", "snapshot"}
+            actual = {column["name"] for column in sa.inspect(bind).get_columns("year_transfers")}
+            if actual != expected:
+                raise RuntimeError("Existing year_transfers table has an unexpected schema")
+            return
     op.create_table(
         "year_transfers",
         sa.Column("id", sa.Integer(), primary_key=True),

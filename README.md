@@ -127,7 +127,10 @@ olarak yeniden dağıtılır.
   mahsup edilmez. Gider kayıtları kasa çıkışıdır; ayrıca ödenmemiş gider veya
   banka hesabı modeli bulunmadığından bunlar için ayrı devir yapılmaz.
 
-Yayınlamadan önce PostgreSQL veritabanının yedeğini alın ve backend'de
-`flask db upgrade` komutunu çalıştıracak dağıtım adımını doğrulayın.
-Yeni migration yalnızca `year_transfers` tablosunu ekler.
+Yayınlamadan önce PostgreSQL veritabanının yedeğini almak önerilir.
+Render'ın mevcut `gunicorn app:app` başlangıcında `gunicorn.conf.py`,
+yalnızca yeni `year_transfers` tablosunu yoksa oluşturur. Mevcut finansal
+tabloları değiştirmez. `flask db upgrade` daha sonra güvenle çalıştırılabilir;
+tablo önceden oluşmuşsa migration yalnızca revizyonu ilerletir.
+`/api/health` yeni tabloya veritabanı erişimini de doğrular.
 Yerel test: `cd backend && python -m unittest discover -s tests -v`.
