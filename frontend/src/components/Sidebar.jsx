@@ -132,6 +132,13 @@ function Sidebar({ active }) {
           🏦 Kasa
         </button>
 
+        <button className={menuClass("person-debt")} onClick={() => navigate("/borc-sorgulama")}>
+          🔎 Borç Sorgulama
+        </button>
+        <button className={menuClass("year-end")} onClick={() => navigate("/yil-sonu")}>
+          📆 Yıl Sonu İşlemleri
+        </button>
+
         <div className="menu-title">
           YÖNETİM
         </div>

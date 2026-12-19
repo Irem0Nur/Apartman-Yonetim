@@ -1,5 +1,7 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from config import Config
 from extensions import db, migrate, jwt
@@ -24,6 +26,7 @@ from routes.transactions import transactions_bp
 from routes.cash import cash_bp
 from routes.decisions import decisions_bp
 from routes.meetings import meetings_bp
+from routes.year_end import year_end_bp
 
 
 app = Flask(__name__)
@@ -90,6 +93,7 @@ app.register_blueprint(transactions_bp)
 app.register_blueprint(cash_bp)
 app.register_blueprint(decisions_bp)
 app.register_blueprint(meetings_bp)
+app.register_blueprint(year_end_bp)
 
 
 # ---------------------------------------------------------
@@ -109,9 +113,15 @@ def home():
 
 @app.route("/api/health")
 def health():
+    try:
+        db.session.execute(text("SELECT id FROM year_transfers WHERE 1 = 0"))
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({"status": "unavailable", "database": "not_ready"}), 503
     return jsonify({
         "status": "ok",
-        "database": "connected"
+        "database": "connected",
+        "year_transfer_schema": "ready",
     })
 
 

@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 
 from extensions import db
+from services.accounts import today, unit_account, units_with_accounts, money, ZERO
 from models import (
     Payment,
     Due,
@@ -103,10 +104,10 @@ def get_apartment_payments(apartment_id):
     month = request.args.get("month", type=int)
 
     if year:
-        query = query.filter(Due.year == year)
+        query = query.filter(db.extract('year', Payment.payment_date) == year)
 
     if month:
-        query = query.filter(Due.month == month)
+        query = query.filter(db.extract('month', Payment.payment_date) == month)
 
     payments = (
         query
@@ -140,156 +141,61 @@ def yearly_payment_report(apartment_id):
 
     year = request.args.get("year", type=int)
 
-    if not year:
-        return jsonify({
-            "message": "Yıl bilgisi zorunludur."
-        }), 400
+    if not year or not 1900 <= year <= 9999:
+        return jsonify({"message": "Geçerli bir yıl bilgisi zorunludur."}), 400
 
-    units = (
-        Unit.query
-        .filter(Unit.apartment_id == apartment_id)
-        .order_by(
-            Unit.block_name.asc(),
-            Unit.unit_number.asc()
-        )
-        .all()
-    )
-
+    # Tahakkuk bakiyesi tahakkuk dönemine, tahsilat ise gerçek ödeme
+    # tarihine göre hesaplanır. Bir ödeme hangi yıla ait olursa olsun,
+    # sadece yapıldığı yıl/ayda bir kez tahsilat olarak gösterilir.
+    cutoff = min(today(), date(year, 12, 31))
     report = []
-
-    general_required = Decimal("0.00")
-    general_paid = Decimal("0.00")
-    general_remaining = Decimal("0.00")
-    general_debt_paid = Decimal("0.00")
-
-    for unit in units:
-        monthly_payments = {
-            str(month): Decimal("0.00")
-            for month in range(1, 13)
-        }
-
-        monthly_required = {
-            str(month): Decimal("0.00")
-            for month in range(1, 13)
-        }
-
-        dues = (
-            Due.query
-            .filter(
-                Due.unit_id == unit.id,
-                Due.year == year
-            )
-            .all()
-        )
-
-        total_required = Decimal("0.00")
-        total_paid = Decimal("0.00")
-
-        for due in dues:
-            due_amount = Decimal(str(due.amount))
-
-            total_required += due_amount
-
-            monthly_required[str(due.month)] += due_amount
-
+    totals = {key: ZERO for key in ("required", "paid", "remaining", "carried_remaining",
+                                    "overall_remaining", "debt_paid")}
+    for unit in units_with_accounts(apartment_id):
+        account = unit_account(unit, year, cutoff)
+        monthly_required = {str(month): ZERO for month in range(1, 13)}
+        monthly_payments = {str(month): ZERO for month in range(1, 13)}
+        required = ZERO
+        current_paid = ZERO
+        for due in unit.dues:
+            if due.year == year and (due.year, due.month) <= (cutoff.year, cutoff.month):
+                required += money(due.amount)
+                monthly_required[str(due.month)] += money(due.amount)
+                current_paid += sum((money(p.amount) for p in due.payments if p.payment_date <= cutoff), ZERO)
             for payment in due.payments:
-                payment_amount = Decimal(str(payment.amount))
-
-                total_paid += payment_amount
-                monthly_payments[str(due.month)] += payment_amount
-
-        remaining = total_required - total_paid
-
-        # ---------------------------------------------------
-        # ÖNCEKİ DÖNEM BORÇ ÖDEMELERİ
-        #
-        # Devreden borç ödemeleri, yapıldıkları ayın aylık
-        # hücresine de aidatla birlikte eklenir; böylece aylık
-        # sütunlar o ay o daireden gerçekten tahsil edilen
-        # toplam tutarı gösterir. "Ödenmesi Gereken" yalnızca
-        # aidatı, "Devreden Borç" sütunu ise toplam devreden borç
-        # tutarını ayrıca gösterir — sadece hangi kısmın aidat
-        # hangi kısmın eski borç olduğu ayrı sütunlarda görünür.
-        # ---------------------------------------------------
-
-        debt_payments = (
-            PreviousPeriodDebtPayment.query
-            .join(
-                PreviousPeriodDebt,
-                PreviousPeriodDebtPayment.debt_id
-                == PreviousPeriodDebt.id
-            )
-            .filter(
-                PreviousPeriodDebt.unit_id == unit.id,
-                db.extract(
-                    "year",
-                    PreviousPeriodDebtPayment.payment_date
-                ) == year,
-            )
-            .all()
-        )
-
-        debt_paid_total = Decimal("0.00")
-
-        for debt_payment in debt_payments:
-            debt_payment_amount = Decimal(
-                str(debt_payment.amount)
-            )
-
-            debt_paid_total += debt_payment_amount
-
-            if debt_payment.payment_date:
-                month_key = str(
-                    debt_payment.payment_date.month
-                )
-
-                monthly_payments[month_key] += (
-                    debt_payment_amount
-                )
-
-        general_required += total_required
-        general_paid += total_paid + debt_paid_total
-        general_remaining += remaining
-        general_debt_paid += debt_paid_total
-
+                if payment.payment_date.year == year and payment.payment_date <= cutoff:
+                    monthly_payments[str(payment.payment_date.month)] += money(payment.amount)
+        previous_debt_paid = ZERO
+        for debt in unit.previous_period_debts:
+            for payment in debt.payments:
+                if payment.payment_date.year == year and payment.payment_date <= cutoff:
+                    previous_debt_paid += money(payment.amount)
+                    monthly_payments[str(payment.payment_date.month)] += money(payment.amount)
+        collected = sum(monthly_payments.values(), ZERO)
+        current_remaining = money(account["current_due_remaining"])
+        carried = money(account["old_due_remaining"]) + money(account["previous_debt_remaining"])
+        values = {
+            "required": required, "paid": collected, "remaining": current_remaining,
+            "carried_remaining": carried, "overall_remaining": current_remaining + carried,
+            "debt_paid": previous_debt_paid,
+        }
+        for key, value in values.items():
+            totals[key] += value
         report.append({
-            "unit_id": unit.id,
-            "unit_number": unit.unit_number,
-            "block_name": unit.block_name,
+            "unit_id": unit.id, "unit_number": unit.unit_number, "block_name": unit.block_name,
             "owners": get_owners(unit),
-
-            "monthly_payments": {
-                key: float(value)
-                for key, value in monthly_payments.items()
-            },
-
-            "monthly_required": {
-                key: float(value)
-                for key, value in monthly_required.items()
-            },
-
-            "total_required": float(total_required),
-            "total_paid": float(total_paid),
-            "debt_paid_in_period": float(debt_paid_total),
-            "remaining": float(remaining),
+            "monthly_payments": {key: float(value) for key, value in monthly_payments.items()},
+            "monthly_required": {key: float(value) for key, value in monthly_required.items()},
+            "total_required": float(required), "total_paid": float(current_paid),
+            "debt_paid_in_period": float(previous_debt_paid), "collected_in_year": float(collected),
+            "remaining": float(current_remaining), "carried_remaining": float(carried),
+            "overall_remaining": float(current_remaining + carried),
         })
 
     return jsonify({
-        "apartment": {
-            "id": apartment.id,
-            "name": apartment.name,
-        },
-
-        "year": year,
-
-        "rows": report,
-
-        "totals": {
-            "required": float(general_required),
-            "paid": float(general_paid),
-            "remaining": float(general_remaining),
-            "debt_paid": float(general_debt_paid),
-        }
+        "apartment": {"id": apartment.id, "name": apartment.name},
+        "year": year, "cutoff": cutoff.isoformat(), "rows": report,
+        "totals": {key: float(value) for key, value in totals.items()},
     }), 200
 
 

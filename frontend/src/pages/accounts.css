@@ -1,0 +1,41 @@
+.accounts-page { display: flex; flex-direction: column; gap: 18px; }
+.accounts-page h2, .accounts-page h3 { margin: 0 0 8px; }
+.accounts-page p { color: #64748b; line-height: 1.5; }
+.account-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; margin: 0; }
+.account-controls label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; min-width: 130px; flex: 1; }
+.account-controls input, .account-controls select { width: 100%; min-height: 42px; font: inherit; font-weight: 400; border: 1px solid #d1d5db; border-radius: 8px; padding: 9px 12px; background: #fff; color: #1e293b; }
+.account-controls .account-search { flex: 2; }
+.account-label { display: block; font-size: 13px; color: #64748b; margin-bottom: 7px; }
+.account-target { display: block; font-size: 23px; color: var(--primary); padding: 5px 12px; }
+.account-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.account-section-heading p { margin: 0; }
+.account-status { border-radius: 20px; background: #fef3c7; color: #92400e; font-size: 13px; padding: 7px 12px; font-weight: 600; }
+.account-status.approved { background: #dcfce7; color: #166534; }
+.account-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+.account-stats > div { border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+.account-stats span { font-size: 13px; color: #64748b; }
+.account-stats strong { font-size: 20px; color: #1e293b; overflow-wrap: anywhere; }
+.account-stats .account-highlight { background: var(--primary-bg); border-color: var(--primary); }
+.account-stats .account-highlight strong { color: var(--primary-dark); }
+.account-note, .account-warning { border-left: 3px solid var(--primary); padding: 10px 14px; background: #f8fafc; font-size: 14px; }
+.account-warning { background: #fffbeb; border-color: #d97706; color: #92400e !important; }
+.account-approval { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.account-approval label { display: flex; gap: 8px; align-items: center; flex: 1; }
+.account-approval input { accent-color: var(--primary); width: 17px; height: 17px; flex-shrink: 0; }
+.account-controls button:disabled, .account-approval button:disabled { opacity: .55; cursor: not-allowed; }
+.account-table-scroll { overflow-x: auto; }
+.account-table { border-collapse: collapse; width: 100%; font-size: 14px; text-align: left; }
+.account-table th, .account-table td { padding: 12px 10px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+.account-table th { color: #475569; background: #f8fafc; font-weight: 600; white-space: nowrap; }
+.account-table td:not(:first-child) { font-variant-numeric: tabular-nums; }
+.account-table td small { display: block; color: #64748b; margin-top: 4px; }
+.account-link { font-weight: 600; color: var(--primary-dark); white-space: nowrap; }
+.account-split { display: grid; grid-template-columns: minmax(235px, .85fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.account-person-list { max-height: 670px; overflow: auto; }
+.account-person { width: 100%; display: flex; align-items: center; gap: 10px; justify-content: space-between; text-align: left; font: inherit; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; color: #1e293b; padding: 12px; margin-top: 8px; cursor: pointer; }
+.account-person.selected, .account-person:hover { border-color: var(--primary); background: var(--primary-bg); }
+.account-person small { display: block; margin-top: 4px; color: #64748b; }
+.account-person > strong { font-size: 13px; white-space: nowrap; }
+.account-unit-detail { margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+@media (max-width: 900px) { .account-split { grid-template-columns: 1fr; } .account-person-list { max-height: 300px; } }
+@media print { .accounts-page .no-print, .app-layout:has(.accounts-page) .sidebar, .app-layout:has(.accounts-page) .app-topbar { display: none !important; } .accounts-page { margin: 0 !important; padding: 0 !important; } .account-split { display: block; } .account-table-scroll { overflow: visible; } .account-table { font-size: 11px; } .account-statement { box-shadow: none; } .account-unit-detail { break-inside: avoid; } }

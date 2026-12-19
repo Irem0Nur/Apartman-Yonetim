@@ -8,7 +8,6 @@ import {
   getApartmentDebtPayments,
   getYearlyPaymentReport,
   deletePayment,
-  getPreviousPeriodDebts,
   deletePreviousPeriodDebtPayment,
   addExtraDue,
 } from "../services/api";
@@ -51,15 +50,6 @@ function Payments() {
       remaining: 0,
       debt_paid: 0,
     },
-  });
-
-  // Önceki dönemden devreden borçlar (apartmanın tamamı)
-  const [previousDebts, setPreviousDebts] = useState([]);
-
-  const [previousDebtsTotals, setPreviousDebtsTotals] = useState({
-    amount: 0,
-    paid: 0,
-    remaining: 0,
   });
 
   const [year, setYear] = useState(now.getFullYear());
@@ -137,7 +127,6 @@ function Payments() {
 
     if (activeTab === "yearly") {
       loadYearlyReport();
-      loadPreviousDebts();
     }
 
   }, [
@@ -198,29 +187,6 @@ function Payments() {
       setError(err.message);
     } finally {
       setLoading(false);
-    }
-  }
-
-
-  async function loadPreviousDebts() {
-    try {
-      const data = await getPreviousPeriodDebts(
-        token,
-        apartment.id
-      );
-
-      setPreviousDebts(data.debts || []);
-
-      setPreviousDebtsTotals(
-        data.totals || {
-          amount: 0,
-          paid: 0,
-          remaining: 0,
-        }
-      );
-
-    } catch (err) {
-      setError(err.message);
     }
   }
 
@@ -317,30 +283,6 @@ function Payments() {
   // DEVREDEN BORÇ YARDIMCILARI
   // ---------------------------------------------------
 
-  function getUnitDebts(unitId) {
-    return previousDebts.filter(
-      (debt) => debt.unit_id === unitId
-    );
-  }
-
-  function getUnitDebtRemaining(unitId) {
-    return getUnitDebts(unitId).reduce(
-      (total, debt) =>
-        total + Number(debt.remaining_amount || 0),
-      0
-    );
-  }
-
-  function getUnitDebtTotal(unitId) {
-    return getUnitDebts(unitId).reduce(
-      (total, debt) =>
-        total + Number(debt.amount || 0),
-      0
-    );
-  }
-
-
-  // ---------------------------------------------------
   // EK AİDAT EKLEME
   // ---------------------------------------------------
 
@@ -501,8 +443,7 @@ function Payments() {
 
 
   const overallRemaining =
-    Number(yearlyReport?.totals?.remaining || 0) +
-    Number(previousDebtsTotals.remaining || 0);
+    Number(yearlyReport?.totals?.overall_remaining || 0);
 
 
   // Her ay için, tüm dairelerin o ay tahsil edilen
@@ -723,11 +664,7 @@ function Payments() {
               </h3>
 
               <p>
-                Rapor Tarihi:{" "}
-                {new Date()
-                  .toLocaleDateString(
-                    "tr-TR"
-                  )}
+                Bakiye tarihi: {yearlyReport.cutoff || "—"} · Tahsilatlar ödeme tarihine göre
               </p>
 
             </div>
@@ -774,12 +711,12 @@ function Payments() {
               <div className="yearly-summary-card">
 
                 <span>
-                  Devreden Borç (Önceki Yıllar)
+                  Önceki Dönem Borcu (Kalan)
                 </span>
 
                 <strong>
                   {formatMoney(
-                    previousDebtsTotals.remaining
+                    yearlyReport?.totals?.carried_remaining
                   )}{" "}
                   TL
                 </strong>
@@ -846,9 +783,9 @@ function Payments() {
                       </th>
 
                       <th>
-                        Devreden
+                        Önceki Dönem
                         <br />
-                        Borç
+                        Kalan Borç
                       </th>
 
                       <th>
@@ -895,19 +832,8 @@ function Payments() {
                       yearlyReport.rows.map(
                         (row) => {
 
-                          const carriedRemaining =
-                            getUnitDebtRemaining(
-                              row.unit_id
-                            );
-
-                          const carriedTotal =
-                            getUnitDebtTotal(
-                              row.unit_id
-                            );
-
-                          const rowOverallRemaining =
-                            Number(row.remaining || 0) +
-                            carriedRemaining;
+                          const carriedRemaining = Number(row.carried_remaining || 0);
+                          const rowOverallRemaining = Number(row.overall_remaining || 0);
 
                           return (
 
@@ -984,7 +910,7 @@ function Payments() {
                             <td className="money-total required-total">
 
                               {formatMoney(
-                                carriedTotal
+                                carriedRemaining
                               )}
 
                             </td>
@@ -993,8 +919,7 @@ function Payments() {
                             <td className="money-total paid-total">
 
                               {formatMoney(
-                                Number(row.total_paid || 0) +
-                                  Number(row.debt_paid_in_period || 0)
+                                row.collected_in_year
                               )}
 
                             </td>
@@ -1077,24 +1002,13 @@ function Payments() {
 
                         <td>
                           {formatMoney(
-                            previousDebtsTotals.amount
+                            yearlyReport?.totals?.carried_remaining
                           )}
                         </td>
 
                         <td>
                           {formatMoney(
-                            Object.values(
-                              monthlyCollectedTotals
-                            ).reduce(
-                              (sum, value) =>
-                                sum + Number(value || 0),
-                              0
-                            ) +
-                              Number(
-                                yearlyReport
-                                  ?.totals
-                                  ?.debt_paid || 0
-                              )
+                            yearlyReport?.totals?.paid
                           )}
                         </td>
 

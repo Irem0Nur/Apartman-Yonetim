@@ -397,6 +397,14 @@ function Cash() {
         </div>
 
 
+        {cashData.year_opening_balance != null && (
+          <div className="content-card" style={{ marginBottom: 16 }}>
+            <h3>{year} Onaylı Açılış Bakiyesi</h3>
+            <strong>{formatMoney(cashData.year_opening_balance)} TL</strong>
+            <p>Yıl sonu devrinde kaydedilen tutar; güncel kasa bakiyesine tekrar eklenmez.</p>
+          </div>
+        )}
+
         <div className="finance-summary cash-summary">
 
           <div className="finance-card">

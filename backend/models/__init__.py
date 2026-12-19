@@ -11,3 +11,4 @@ from .decision import Decision
 from .meeting import Meeting
 from .previous_period_debt import PreviousPeriodDebt
 from .previous_period_debt_payment import PreviousPeriodDebtPayment
+from .year_transfer import YearTransfer
