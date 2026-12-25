@@ -65,6 +65,31 @@ def debt_line(kind, record, period, cutoff):
     }
 
 
+def group_totals(rows):
+    """Net a group of debt lines against each other before clamping.
+
+    A resident rarely pays each month's exact charge: they pay round,
+    irregular amounts and catch up later. If every line is clamped to
+    zero on its own (debt_line's "remaining"/"excess"), an overpayment
+    on one month no longer offsets a shortfall on another month *within
+    the same group*, and a unit that has in fact paid its whole year in
+    full can still show a positive "remaining". Summing the group's
+    charged/paid first and clamping once avoids that false debt, while
+    keeping separate groups (this year's dues, older years' dues,
+    manually-entered previous-period debt) from netting against each
+    other.
+    """
+    charged = total(rows, "charged")
+    paid = total(rows, "paid")
+    return {
+        "charged": charged,
+        "paid": paid,
+        "remaining": max(charged - paid, ZERO),
+        # A voluntary payment to an exempt group is not a credit.
+        "excess": max(paid - charged, ZERO) if charged > ZERO else ZERO,
+    }
+
+
 def unit_account(unit, year, cutoff, *, prior_only=False):
     lines = [
         debt_line("due", due, f"{due.month:02d}/{due.year}", cutoff)
@@ -88,16 +113,23 @@ def unit_account(unit, year, cutoff, *, prior_only=False):
     current = [r for r in lines if r["kind"] == "due" and r["period"].endswith(current_prefix)]
     old = [r for r in lines if r["kind"] == "due" and not r["period"].endswith(current_prefix)]
     past = [r for r in lines if r["kind"] == "previous_debt"]
+    current_totals = group_totals(current)
+    old_totals = group_totals(old)
+    past_totals = group_totals(past)
     return {
         "unit_id": unit.id,
         "unit_number": unit.unit_number,
         "block_name": unit.block_name,
         "people": active_people,
-        "current_due_remaining": amount(total(current, "remaining")),
-        "old_due_remaining": amount(total(old, "remaining")),
-        "previous_debt_remaining": amount(total(past, "remaining")),
-        "remaining": amount(total(lines, "remaining")),
-        "excess": amount(total(lines, "excess")),
+        "current_due_remaining": amount(current_totals["remaining"]),
+        "old_due_remaining": amount(old_totals["remaining"]),
+        "previous_debt_remaining": amount(past_totals["remaining"]),
+        "remaining": amount(
+            current_totals["remaining"] + old_totals["remaining"] + past_totals["remaining"]
+        ),
+        "excess": amount(
+            current_totals["excess"] + old_totals["excess"] + past_totals["excess"]
+        ),
         "charged": amount(total(lines, "charged")),
         "paid": amount(total(lines, "paid")),
         "lines": lines,
